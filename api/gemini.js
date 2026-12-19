@@ -31,6 +31,11 @@ function parseModelJson(rawText) {
 
 function isRateLimited(ip) {
   const now = Date.now();
+  if (ipHits.size > 500) {
+    for (const [key, value] of ipHits) {
+      if (now - value.start > RATE_LIMIT_WINDOW_MS) ipHits.delete(key);
+    }
+  }
   const entry = ipHits.get(ip) || { count: 0, start: now };
   if (now - entry.start > RATE_LIMIT_WINDOW_MS) {
     ipHits.set(ip, { count: 1, start: now });
@@ -91,13 +96,13 @@ function buildPrompt(action, payload) {
 module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const envModel = (process.env.GEMINI_MODEL || '').trim();
   const defaultModel = SUPPORTED_MODELS.some((m) => m.id === envModel) ? envModel : DEFAULT_MODEL;
 
   // Health check endpoint so the frontend shows honest AI Online vs Demo Mode status
   if (req.method === 'GET') {
-    const configured = Boolean(apiKey && apiKey.trim() && !apiKey.includes('your_gemini_api_key'));
+    const configured = Boolean(apiKey && !apiKey.includes('your_gemini_api_key'));
     return res.status(200).json({
       configured,
       mode: configured ? 'online' : 'demo',
@@ -111,22 +116,28 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  if (!apiKey || !apiKey.trim() || apiKey.includes('your_gemini_api_key')) {
+  if (!apiKey || apiKey.includes('your_gemini_api_key')) {
     return res.status(503).json({
       error: 'GEMINI_API_KEY is not configured on the server. Running in Demo Mode.',
       code: 'AI_NOT_CONFIGURED'
     });
   }
 
-  const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local';
-  if (isRateLimited(String(clientIp))) {
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const clientIp = (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') || req.socket?.remoteAddress || 'local';
+  if (isRateLimited(clientIp)) {
     return res.status(429).json({
       error: 'Too many AI requests. Please wait a minute and try again.',
       code: 'RATE_LIMITED'
     });
   }
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  let body;
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  } catch (_) {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
   const allowedActions = ['generate-lesson', 'explain-topic', 'generate-quiz', 'generate-flashcards', 'ask-tutor'];
   const action = body.action;
 

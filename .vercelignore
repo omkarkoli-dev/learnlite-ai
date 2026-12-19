@@ -1,0 +1,9 @@
+server.js
+README.md
+.env
+.env.*
+.env.example
+.git
+.gitignore
+node_modules
+.DS_Store
