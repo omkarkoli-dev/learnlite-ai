@@ -13,7 +13,6 @@ learnlite-ai/
 ├── manifest.webmanifest   # PWA manifest for installable offline support
 ├── sw.js                  # Service worker caching app shell & local lessons
 ├── package.json           # Convenience scripts (serve / vercel dev)
-├── vercel.json            # Serverless API routing for Vercel
 ├── .env.example           # Server-side Gemini environment template
 ├── .gitignore             # Protects .env and build artifacts
 ├── css/
@@ -39,7 +38,7 @@ python3 -m http.server 8080
 
 All built-in lessons (including **Class 9 Biology: Chloroplast Structure & Photosynthesis** with a labelled interactive SVG diagram, **Ohm's Law**, **Indus Valley Civilization**, **Solar Harvester Blueprint**, and **Viva Practice Rubrics**), quizzes, flashcards, reading comfort tools, text-to-speech, and Demo Mode AI responses work immediately without an API key or internet connection.
 
-### Option 2 — Enable Live Google Gemini API (Vercel / Local Dev)
+### Option 2 — Enable Live Google Gemini API (Local Dev)
 1. Copy `.env.example` to `.env`:
    ```bash
    cp .env.example .env
@@ -49,13 +48,19 @@ All built-in lessons (including **Class 9 Biology: Chloroplast Structure & Photo
    GEMINI_API_KEY=your_api_key_here
    GEMINI_MODEL=gemini-3.8-flash
    ```
-3. Start the full-stack local server (frontend + `/api/gemini` on port 3000) or deploy to Vercel:
+3. Start the full-stack local server (frontend + `/api/gemini` on port 3000):
    ```bash
    npm start
    # Opens http://localhost:3000
    ```
-   Or run `npx vercel dev` / deploy directly to Vercel with `GEMINI_API_KEY` and `GEMINI_MODEL` set in Project Environment Variables.
 4. Never commit `.env` or expose your API key in frontend code.
+
+### Deploy to Vercel
+1. Import this repository into Vercel and set the project root to the folder containing `package.json`, `index.html`, and `api/`.
+2. Select **Other** as the Framework Preset. Leave the Build Command and Output Directory unset; Vercel serves the root static files and deploys `api/gemini.js` as a serverless function automatically.
+3. Add `GEMINI_API_KEY` and, optionally, `GEMINI_MODEL` under **Project Settings → Environment Variables**. Apply them to the environments you use, then redeploy.
+
+The app also works without these variables in Demo Mode. The Gemini key is read only by the serverless function and must never be added to frontend code.
 
 ## 2–3 Minute NIRMAN LAB Demo Flow
 1. **Overview Dashboard**: Show the cobalt-to-midnight study workspace, weekly study schedule, animated progress ring, and Study Signal instrument.
