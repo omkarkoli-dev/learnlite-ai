@@ -1,0 +1,11 @@
+{
+  "name": "learnlite-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LearnLite AI — Inclusive, offline-ready AI learning platform (NIRMAN LAB Project)",
+  "scripts": {
+    "start": "node server.js",
+    "serve": "npx serve .",
+    "dev": "npx vercel dev"
+  }
+}
