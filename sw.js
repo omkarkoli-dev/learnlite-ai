@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learnlite-ai-v3';
+const CACHE_NAME = 'learnlite-ai-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') {
+    return;
+  }
   const url = new URL(event.request.url);
   // Never cache live Gemini API requests
   if (url.pathname.startsWith('/api/')) {
@@ -35,13 +38,21 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((response) => {
-          if (event.request.method === 'GET' && response.ok && url.origin === self.location.origin) {
+          const contentType = response.headers.get('content-type') || '';
+          const isStaticAsset = /\.(css|js|webmanifest)$/i.test(url.pathname);
+          const isUnexpectedHtml = isStaticAsset && contentType.includes('text/html');
+          if (response.ok && url.origin === self.location.origin && !isUnexpectedHtml) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => {
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html');
+          }
+          return Response.error();
+        });
     })
   );
 });

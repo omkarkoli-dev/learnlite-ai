@@ -1,16 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": false,
+  "trailingSlash": false,
   "functions": {
     "api/gemini.js": {
       "maxDuration": 30
     }
   },
-  "rewrites": [
-    {
-      "source": "/((?!api/|css/|js/|.*\\..*).*)",
-      "destination": "/index.html"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
